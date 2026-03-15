@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Concert Overlay">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="manifest" href="manifest.json">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IG Overlay Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;700;800&family=Barlow:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111;
+    --border: #222;
+    --accent: #fff;
+    --muted: #555;
+    --text: #ccc;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Barlow', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 48px 24px;
+    gap: 48px;
+  }
+
+  header {
+    text-align: center;
+    letter-spacing: 0.25em;
+  }
+  header h1 {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800;
+    font-size: 13px;
+    text-transform: uppercase;
+    color: var(--accent);
+    letter-spacing: 0.35em;
+  }
+  header p {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 6px;
+    letter-spacing: 0.2em;
+  }
+
+  .layout {
+    display: flex;
+    gap: 56px;
+    align-items: flex-start;
+    width: 100%;
+    max-width: 1100px;
+  }
+
+  /* ---- CONTROLS ---- */
+  .controls {
+    flex: 0 0 280px;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .field label {
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .field input {
+    background: none;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    color: var(--accent);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700;
+    font-size: 22px;
+    letter-spacing: 0.05em;
+    padding: 6px 0;
+    outline: none;
+    width: 100%;
+    text-transform: uppercase;
+    transition: border-color 0.2s;
+  }
+  .field input:focus { border-color: var(--accent); }
+  .field input.sub {
+    font-weight: 300;
+    font-size: 16px;
+    text-transform: none;
+    letter-spacing: 0.1em;
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+  }
+
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .option-label {
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .option-row {
+    display: flex;
+    gap: 8px;
+  }
+  .opt-btn {
+    flex: 1;
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 8px 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .opt-btn:hover { border-color: #444; color: #888; }
+  .opt-btn.active { border-color: var(--accent); color: var(--accent); }
+
+  .range-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .range-row input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 1px;
+    background: var(--border);
+    outline: none;
+  }
+  .range-row input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 12px; height: 12px;
+    background: var(--accent);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  .range-val {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+  }
+
+  .download-btn {
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 700;
+    font-size: 12px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    padding: 16px;
+    cursor: pointer;
+    width: 100%;
+    transition: opacity 0.2s;
+  }
+  .download-btn:hover { opacity: 0.85; }
+
+  /* ---- PREVIEW ---- */
+  .preview-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .preview-label {
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--muted);
+    align-self: flex-start;
+  }
+
+  .canvas-container {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+  }
+  .canvas-container::before {
+    content: '';
+    display: block;
+    padding-top: 125%; /* 1080/1350 ratio */
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .hint {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-align: center;
+  }
+
+  /* photo upload area */
+  .upload-area {
+    border: 1px dashed var(--border);
+    padding: 14px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .upload-area:hover { border-color: #444; color: #888; }
+  #photoInput { display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Concert Overlay Generator</h1>
+  <p>Instagram · 1080 × 1350</p>
+</header>
+
+<div class="layout">
+
+  <!-- CONTROLS -->
+  <div class="controls">
+
+    <div class="field">
+      <label>Artista — riga 1</label>
+      <input id="line1" type="text" value="GIORGIO" maxlength="14">
+    </div>
+    <div class="field">
+      <label>Artista — riga 2</label>
+      <input id="line2" type="text" value="POI" maxlength="14">
+    </div>
+    <div class="field">
+      <label>Venue</label>
+      <input id="venue" type="text" value="ESTRAGON" class="sub" maxlength="22">
+    </div>
+    <div class="field">
+      <label>Data</label>
+      <input id="date" type="text" value="12 . 03 . 2026" class="sub" maxlength="20">
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="options">
+      <div class="option-label">Posizione verticale</div>
+      <div class="range-row">
+        <input type="range" id="posY" min="40" max="85" value="62">
+        <div class="range-val"><span id="posYVal">62</span>%</div>
+      </div>
+    </div>
+
+    <div class="options">
+      <div class="option-label">Opacità testo</div>
+      <div class="range-row">
+        <input type="range" id="opacity" min="40" max="100" value="90">
+        <div class="range-val"><span id="opacityVal">90</span>%</div>
+      </div>
+    </div>
+
+    <div class="options">
+      <div class="option-label">Sfondo foto</div>
+      <div class="upload-area" onclick="document.getElementById('photoInput').click()">
+        Carica foto →
+      </div>
+      <input type="file" id="photoInput" accept="image/*">
+    </div>
+
+    <div class="divider"></div>
+
+    <button class="download-btn" onclick="downloadPNG()">
+      ↓ Scarica PNG overlay
+    </button>
+
+  </div>
+
+  <!-- PREVIEW -->
+  <div class="preview-wrap">
+    <div class="preview-label">Anteprima</div>
+    <div class="canvas-container">
+      <canvas id="canvas" width="1080" height="1350"></canvas>
+    </div>
+    <div class="hint">Il PNG scaricato è 1080×1350 a sfondo trasparente</div>
+  </div>
+
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const W = 1080, H = 1350;
+
+let bgImage = null;
+
+// Load Google Font into canvas
+const font = new FontFace('BarlowCond', 'url(https://fonts.gstatic.com/s/barlowcondensed/v12/HTxwL3I-JCGChYJ8VI-L6OO_au7B497y_3HcuKECcrs.woff2)');
+const fontLight = new FontFace('BarlowCondLight', 'url(https://fonts.gstatic.com/s/barlowcondensed/v12/HTxxL3I-JCGChYJ8VI-L6OO_au7B6xTrF3DWvIMHYrtUxg.woff2)');
+const fontBold = new FontFace('BarlowCondBold', 'url(https://fonts.gstatic.com/s/barlowcondensed/v12/HTxwL3I-JCGChYJ8VI-L6OO_au7B6Ihq_3HcuKECcrs.woff2)');
+
+Promise.all([
+  font.load(), fontLight.load(), fontBold.load()
+]).then(loaded => {
+  loaded.forEach(f => document.fonts.add(f));
+  draw();
+}).catch(() => draw()); // fallback even if fonts fail
+
+function getValues() {
+  return {
+    line1:   document.getElementById('line1').value.toUpperCase() || 'ARTISTA',
+    line2:   document.getElementById('line2').value.toUpperCase() || '',
+    venue:   document.getElementById('venue').value.toUpperCase() || 'VENUE',
+    date:    document.getElementById('date').value || '',
+    posY:    parseInt(document.getElementById('posY').value) / 100,
+    opacity: parseInt(document.getElementById('opacity').value) / 100,
+  };
+}
+
+function hexAlpha(alpha) {
+  return Math.round(alpha * 255);
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+
+  const v = getValues();
+
+  // Background photo
+  if (bgImage) {
+    // Cover-fit
+    const scale = Math.max(W / bgImage.width, H / bgImage.height);
+    const sw = bgImage.width * scale;
+    const sh = bgImage.height * scale;
+    ctx.drawImage(bgImage, (W - sw) / 2, (H - sh) / 2, sw, sh);
+  } else {
+    // Placeholder gradient
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#1a1040');
+    grad.addColorStop(1, '#060310');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  const op = v.opacity;
+  const pad = 64;
+  const textX = pad + 22;
+  const fontSize = 210;
+
+  ctx.font = `800 ${fontSize}px BarlowCond, 'Open Sans Condensed', sans-serif`;
+
+  // Measure line1
+  const m1 = ctx.measureText(v.line1);
+  const lineH = fontSize * 0.85;
+
+  const nameY = H * v.posY;
+  const line2Y = nameY + lineH - 8;
+
+  // Vertical rule
+  const ruleTop = nameY + 16;
+  const ruleBot = v.line2 ? line2Y + lineH - 16 : nameY + lineH - 16;
+  ctx.strokeStyle = `rgba(255,255,255,${op})`;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(pad, ruleTop);
+  ctx.lineTo(pad, ruleBot);
+  ctx.stroke();
+
+  // LINE 1 — full white
+  ctx.fillStyle = `rgba(255,255,255,${op})`;
+  ctx.font = `800 ${fontSize}px BarlowCond, 'Open Sans Condensed', sans-serif`;
+  ctx.fillText(v.line1, textX, nameY + lineH * 0.85);
+
+  // LINE 2 — slightly dimmer, indented
+  if (v.line2) {
+    ctx.fillStyle = `rgba(255,255,255,${op * 0.82})`;
+    ctx.fillText(v.line2, textX + 20, line2Y + lineH * 0.85);
+  }
+
+  const blockBottom = (v.line2 ? line2Y + lineH : nameY + lineH);
+  const subTop = blockBottom + 30;
+
+  // Separator line
+  ctx.strokeStyle = `rgba(255,255,255,${op * 0.45})`;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(textX, subTop);
+  ctx.lineTo(textX + 440, subTop);
+  ctx.stroke();
+
+  // VENUE — bold condensed
+  const venueY = subTop + 20;
+  ctx.font = `700 72px BarlowCond, 'Open Sans Condensed', sans-serif`;
+  ctx.fillStyle = `rgba(255,255,255,${op})`;
+  ctx.fillText(v.venue, textX, venueY + 60);
+
+  // DATE — light
+  if (v.date) {
+    ctx.font = `300 46px BarlowCondLight, 'Open Sans Condensed', sans-serif`;
+    ctx.fillStyle = `rgba(255,255,255,${op * 0.80})`;
+    ctx.fillText(v.date, textX, venueY + 60 + 56);
+  }
+}
+
+// Download — transparent PNG (no bg)
+function downloadPNG() {
+  const exportCanvas = document.createElement('canvas');
+  exportCanvas.width = W;
+  exportCanvas.height = H;
+  const ectx = exportCanvas.getContext('2d');
+
+  const v = getValues();
+  const op = v.opacity;
+  const pad = 64;
+  const textX = pad + 22;
+  const fontSize = 210;
+
+  ectx.clearRect(0, 0, W, H);
+
+  // Same drawing, transparent bg
+  const lineH = fontSize * 0.85;
+  const nameY = H * v.posY;
+  const line2Y = nameY + lineH - 8;
+
+  const ruleTop = nameY + 16;
+  const ruleBot = v.line2 ? line2Y + lineH - 16 : nameY + lineH - 16;
+  ectx.strokeStyle = `rgba(255,255,255,${op})`;
+  ectx.lineWidth = 3;
+  ectx.beginPath();
+  ectx.moveTo(pad, ruleTop);
+  ectx.lineTo(pad, ruleBot);
+  ectx.stroke();
+
+  ectx.fillStyle = `rgba(255,255,255,${op})`;
+  ectx.font = `800 ${fontSize}px BarlowCond, 'Open Sans Condensed', sans-serif`;
+  ectx.fillText(v.line1, textX, nameY + lineH * 0.85);
+
+  if (v.line2) {
+    ectx.fillStyle = `rgba(255,255,255,${op * 0.82})`;
+    ectx.fillText(v.line2, textX + 20, line2Y + lineH * 0.85);
+  }
+
+  const blockBottom = (v.line2 ? line2Y + lineH : nameY + lineH);
+  const subTop = blockBottom + 30;
+
+  ectx.strokeStyle = `rgba(255,255,255,${op * 0.45})`;
+  ectx.lineWidth = 1;
+  ectx.beginPath();
+  ectx.moveTo(textX, subTop);
+  ectx.lineTo(textX + 440, subTop);
+  ectx.stroke();
+
+  const venueY = subTop + 20;
+  ectx.font = `700 72px BarlowCond, 'Open Sans Condensed', sans-serif`;
+  ectx.fillStyle = `rgba(255,255,255,${op})`;
+  ectx.fillText(v.line1 && v.venue ? v.venue : 'VENUE', textX, venueY + 60);
+
+  if (v.date) {
+    ectx.font = `300 46px BarlowCondLight, 'Open Sans Condensed', sans-serif`;
+    ectx.fillStyle = `rgba(255,255,255,${op * 0.80})`;
+    ectx.fillText(v.date, textX, venueY + 60 + 56);
+  }
+
+  const link = document.createElement('a');
+  link.download = `overlay_${v.line1}_${v.line2}_${v.venue}.png`.replace(/\s+/g,'_');
+  link.href = exportCanvas.toDataURL('image/png');
+  link.click();
+}
+
+// Photo upload
+document.getElementById('photoInput').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => { bgImage = img; draw(); };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+// Live update
+['line1','line2','venue','date'].forEach(id => {
+  document.getElementById(id).addEventListener('input', draw);
+});
+['posY','opacity'].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener('input', () => {
+    document.getElementById(id + 'Val').textContent = el.value;
+    draw();
+  });
+});
+
+document.fonts.ready.then(draw);
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(() => console.log('SW ok'))
+      .catch(e => console.warn('SW error:', e));
+  });
+}
+</script>
+</body>
+</html>
